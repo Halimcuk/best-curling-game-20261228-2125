@@ -61,6 +61,7 @@ export function createWorld(random, campaign) {
     m.thrownId = -1;
     m.trail = [];
     m.track = [];
+    m.wakes = []; // Lantern Wake lanes polished this end
     m.aiLabel = '';
     say(m.end > ENDS
       ? `EXTRA END — tied ${m.score[0]}-${m.score[1]}. Next point wins the match.`
@@ -94,6 +95,7 @@ export function createWorld(random, campaign) {
       thrownId: -1,
       trail: [],
       track: [],
+      wakes: [],
       aiLabel: '',
       ice: ICE[0],
     };
@@ -209,7 +211,7 @@ export function createWorld(random, campaign) {
     const sim = simulateThrow(m.stones, {
       team: TEAM_PLAYER, x: LAUNCH.x, y: LAUNCH.y,
       angle: m.aimAngle, speed, curl: m.curlSel,
-    }, m.ice, 9, true);
+    }, m.ice, 9, true, m.wakes);
     let path = sim.path;
     if (!hasUpgrade(world.campaign, 'preview')) {
       // Short preview: only the first stretch of the slide is drawn.
@@ -371,12 +373,18 @@ export function createWorld(random, campaign) {
             team: thrown.team,
           });
           if (m.trail.length > 340) m.trail.splice(0, m.trail.length - 340);
+          // The sweep polishes a Lantern Wake that lasts the whole end.
+          const lastWake = m.wakes[m.wakes.length - 1];
+          if (!lastWake || Math.hypot(thrown.x - lastWake.x, thrown.y - lastWake.y) > 24) {
+            m.wakes.push({ x: thrown.x, y: thrown.y, team: thrown.team });
+            if (m.wakes.length > 220) m.wakes.splice(0, m.wakes.length - 220);
+          }
         }
         m.track.push({ x: thrown.x, y: thrown.y, life: 1 });
         if (m.track.length > 260) m.track.splice(0, m.track.length - 260);
       }
       const events = [];
-      stepStones(m.stones, dt, { ice: m.ice, sweepId: m.sweepStoneId, sweepPower }, events);
+      stepStones(m.stones, dt, { ice: m.ice, sweepId: m.sweepStoneId, sweepPower, wakes: m.wakes }, events);
       for (const event of events) world.events.push(event);
       if (!anyMoving(m.stones)) {
         m.phase = 'settle';

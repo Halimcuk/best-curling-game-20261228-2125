@@ -8,7 +8,7 @@
 // at four stops up the river.
 
 export const TITLE = 'KAPUAS MIDNIGHT CURLING';
-export const SUBTITLE = '8 Ends · 4 Rival Skips · 12 Shot Calls · 6 Brush Upgrades · 5 River-Ice Sheets';
+export const SUBTITLE = '8 Ends · 4 Rival Skips · 12 Shot Calls · 3 Tide Lanes · Lantern Wake';
 
 export const FIELD = { width: 1280, height: 720 };
 export const STEP = 1 / 60;
@@ -85,12 +85,12 @@ export const CALLS = [
 
 // The 6 brush upgrades, bought with victory points between matches.
 export const UPGRADES = [
-  { id: 'wide', name: 'Wide Kapuas Brush', price: 60, desc: 'Sweeping cuts friction harder and bends less.' },
-  { id: 'stamina', name: 'Dockworker Stamina', price: 60, desc: 'Brush stamina drains half as fast.' },
-  { id: 'grip', name: 'Curl Grip Handle', price: 90, desc: 'Stronger, finer handle turn: curl up to 3.' },
-  { id: 'preview', name: 'Lantern Preview', price: 90, desc: 'Aim preview draws the full slide to rest.' },
-  { id: 'steady', name: 'Steady Release', price: 120, desc: 'Clean-release power band is twice as wide.' },
-  { id: 'reading', name: 'River-Ice Reading', price: 120, desc: 'Preview marks the exact stopping point.' },
+  { id: 'wide', name: 'Wide Kapuas Brush', price: 60, desc: 'Sweep cuts friction harder.' },
+  { id: 'stamina', name: 'Dockworker Stamina', price: 60, desc: 'Stamina drains half as fast.' },
+  { id: 'grip', name: 'Curl Grip Handle', price: 90, desc: 'Handle turn: curl up to 3.' },
+  { id: 'preview', name: 'Lantern Preview', price: 90, desc: 'Preview draws the full slide.' },
+  { id: 'steady', name: 'Steady Release', price: 120, desc: 'Clean band twice as wide.' },
+  { id: 'reading', name: 'River-Ice Reading', price: 120, desc: 'Preview marks the stop point.' },
 ];
 
 // The 5 river-ice sheet conditions. One is dealt each end and shown in the HUD;
@@ -102,6 +102,25 @@ export const ICE = [
   { name: 'SLICK', friction: 0.9, curl: 0.42, drift: 0, tint: '#d8ecf7', desc: 'Polished by lantern heat: barely bends.' },
   { name: 'RIVER CURRENT', friction: 1, curl: 0.9, drift: 5.2, tint: '#d2e9f2', desc: 'The Kapuas pushes every stone downstream.' },
 ];
+
+// 3 tide lanes under the pontoon ice: the Kapuas current bends stones
+// upstream in the top lane, rests in the middle, and pushes downstream in
+// the bottom lane. Arrows on the sheet show the push before you throw.
+export const TIDE_LANES = [
+  { name: 'UPSTREAM', drift: -3.4 },
+  { name: 'SLACK WATER', drift: 0 },
+  { name: 'DOWNSTREAM', drift: 3.4 },
+];
+export function tideDriftAt(y) {
+  const third = SHEET.h / 3;
+  if (y < SHEET.y + third) return TIDE_LANES[0].drift;
+  if (y > SHEET.y + third * 2) return TIDE_LANES[2].drift;
+  return TIDE_LANES[1].drift;
+}
+// Lantern Wake: sweeping polishes a glowing lane into the ice that stays for
+// the rest of the end. Later stones crossing a wake lose 30% friction, so a
+// swept draw opens a fast road the next stone can ride — or the rival can.
+export const WAKE = { frictionCut: 0.3, radius: 26 };
 
 export const PALETTE = {
   night: '#0a1226',

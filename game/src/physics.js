@@ -4,7 +4,7 @@
 // takeouts, raises, freezes and ticks all fall out of the same simulation.
 // The aim preview and the rival AI run this exact code on cloned stones.
 
-import { BACK_X, BASE_FRICTION, CURL_SCALE, HOUSE, SHEET, STONE_R } from './config.js';
+import { BACK_X, BASE_FRICTION, CURL_SCALE, HOUSE, SHEET, STONE_R, WAKE, tideDriftAt } from './config.js';
 
 let nextId = 1;
 
@@ -51,8 +51,18 @@ export function stepStones(stones, dt, env, events) {
     const speed = speedOf(s);
     if (speed <= 0.5) { s.vx = 0; s.vy = 0; continue; }
     const swept = s.id === env.sweepId && env.sweepPower > 0;
+    // Lantern Wake: a stone riding a polished wake lane runs faster.
+    let onWake = false;
+    if (env.wakes) {
+      for (const w of env.wakes) {
+        const dx = s.x - w.x; const dy = s.y - w.y;
+        if (dx * dx + dy * dy < WAKE.radius * WAKE.radius) { onWake = true; break; }
+      }
+    }
+    s.onWake = onWake;
     // Friction: sweeping melts a film of water under the stone.
-    const friction = BASE_FRICTION * ice.friction * (swept ? 1 - 0.48 * env.sweepPower : 1);
+    const friction = BASE_FRICTION * ice.friction * (swept ? 1 - 0.48 * env.sweepPower : 1)
+      * (onWake ? 1 - WAKE.frictionCut : 1);
     // Curl: lateral acceleration perpendicular to travel, stronger as the
     // stone slows and straighter while swept. curl > 0 bends to the right of
     // travel (down-screen on a normal delivery), curl < 0 to the left.
@@ -61,7 +71,7 @@ export function stepStones(stones, dt, env, events) {
     const bend = (s.curl / 2) * CURL_SCALE * ice.curl * (swept ? 1 - 0.55 * env.sweepPower : 1)
       * (170 / (speed + 170));
     s.vx += (-uy * bend) * dt;
-    s.vy += (ux * bend + ice.drift) * dt;
+    s.vy += (ux * bend + ice.drift + tideDriftAt(s.y)) * dt;
     // Apply friction along the (new) direction of travel.
     const speed2 = speedOf(s);
     const slowed = Math.max(0, speed2 - friction * dt);
@@ -117,7 +127,7 @@ export function stepStones(stones, dt, env, events) {
  * launch: { team, x, y, angle, speed, curl }. Returns { stones, thrown, path }
  * where path samples the thrown stone's route for the aim preview.
  */
-export function simulateThrow(stones, launch, ice, maxSeconds = 9, samplePath = false) {
+export function simulateThrow(stones, launch, ice, maxSeconds = 9, samplePath = false, wakes = null) {
   const sim = cloneStones(stones);
   const thrown = createStone(launch.team, launch.x, launch.y);
   thrown.vx = Math.cos(launch.angle) * launch.speed;
@@ -129,7 +139,7 @@ export function simulateThrow(stones, launch, ice, maxSeconds = 9, samplePath = 
   const dt = 1 / 60;
   const steps = Math.floor(maxSeconds / dt);
   for (let i = 0; i < steps; i++) {
-    stepStones(sim, dt, { ice, sweepId: -1, sweepPower: 0 }, null);
+    stepStones(sim, dt, { ice, sweepId: -1, sweepPower: 0, wakes }, null);
     if (samplePath && i % 4 === 0) path.push({ x: thrown.x, y: thrown.y });
     if (!anyMoving(sim)) break;
   }

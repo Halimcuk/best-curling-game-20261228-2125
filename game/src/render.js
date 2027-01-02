@@ -503,6 +503,45 @@ function drawPlayfield(ctx, world, highlightIds) {
     }
     text(ctx, 'CURRENT', 770, SHEET.y + SHEET.h - 46, 13, 'rgba(29,80,150,0.85)', 'center', 800);
   }
+  // 3 tide lanes: tinted bands, arrows and labels show the current push.
+  const laneH = SHEET.h / 3;
+  const laneStyle = [
+    ['rgba(29,95,184,0.13)', '▲ UPSTREAM TIDE', -1],
+    ['rgba(255,255,255,0.05)', '— SLACK WATER —', 0],
+    ['rgba(214,58,42,0.10)', '▼ DOWNSTREAM TIDE', 1],
+  ];
+  laneStyle.forEach(([tint, label, dir], i) => {
+    ctx.fillStyle = tint;
+    ctx.fillRect(SHEET.x + 4, SHEET.y + i * laneH, SHEET.w - 8, laneH);
+    if (dir !== 0) {
+      ctx.fillStyle = 'rgba(29,80,150,0.55)';
+      for (let x = 430; x < 860; x += 86) {
+        const y = SHEET.y + i * laneH + laneH / 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y + dir * 13); ctx.lineTo(x + 10, y - dir * 8); ctx.lineTo(x - 10, y - dir * 8);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    text(ctx, label, 392, SHEET.y + i * laneH + 18, 13, 'rgba(29,80,150,0.9)', 'left', 900);
+  });
+  ctx.strokeStyle = 'rgba(90,130,170,0.45)'; ctx.lineWidth = 1.6; ctx.setLineDash([7, 8]);
+  for (const yy of [SHEET.y + laneH, SHEET.y + laneH * 2]) {
+    ctx.beginPath(); ctx.moveTo(SHEET.x + 6, yy); ctx.lineTo(SHEET.x + SHEET.w - 6, yy); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Lantern Wake: polished glowing lanes left by sweeping, fast all end.
+  if (m.wakes && m.wakes.length > 1) {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [width, style] of [[34, 'rgba(255,176,46,0.20)'], [20, 'rgba(255,227,161,0.45)'], [9, 'rgba(255,255,255,0.75)']]) {
+      ctx.strokeStyle = style; ctx.lineWidth = width;
+      ctx.beginPath();
+      m.wakes.forEach((w, i) => { if (i === 0) ctx.moveTo(w.x, w.y); else ctx.lineTo(w.x, w.y); });
+      ctx.stroke();
+    }
+    const mid = m.wakes[Math.floor(m.wakes.length / 4)];
+    rr(ctx, mid.x - 62, mid.y + 26, 244, 28, 14); ctx.fillStyle = 'rgba(120,53,15,0.92)'; ctx.fill();
+    text(ctx, 'LANTERN WAKE — FAST LANE', mid.x + 60, mid.y + 41, 15, '#ffe3a1', 'center', 900);
+  }
   drawTrailAndTrack(ctx, m);
 
   // Aim preview and call target.
@@ -785,7 +824,7 @@ function drawCalls(ctx, world, buttons, hoverId) {
   shadowText(ctx, '6 BRUSH UPGRADES', 760, 86, 30, PALETTE.text, 'left', 900);
   text(ctx, `Purse: ${world.campaign.points} victory pts`, 1196, 122, 18, PALETTE.gold, 'right', 800);
   text(ctx, 'Release inside the green band for a clean, wobble-free stone.', 84, 122, 15.5, PALETTE.muted, 'left', 700);
-  text(ctx, 'Bought between matches, kept forever.', 760, 122, 15.5, PALETTE.muted, 'left', 700);
+  text(ctx, 'Kept forever.', 760, 122, 15.5, PALETTE.muted, 'left', 700);
 
   for (const button of buttons) {
     if (button.id !== 'call') continue;
@@ -814,7 +853,7 @@ function drawCalls(ctx, world, buttons, hoverId) {
     ctx.lineWidth = 1.8;
     ctx.stroke();
     text(ctx, `${i + 1}. ${upgrade.name}`, 778, y + 21, 18.5, PALETTE.text, 'left', 900);
-    wrapText(ctx, upgrade.desc, 778, y + 45, 258, 13.5, PALETTE.muted, 16);
+    wrapText(ctx, upgrade.desc, 778, y + 45, 236, 13.5, PALETTE.muted, 16);
   });
   for (const button of buttons) {
     if (button.id === 'buy' || button.id === 'back') drawButton(ctx, button, hoverId === button, false);

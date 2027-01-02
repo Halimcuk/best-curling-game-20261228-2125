@@ -41,6 +41,14 @@ function stageCover(world) {
   place(m, TEAM_PLAYER, HOUSE.x - 196, CY - 34, 1.1); // guard
   place(m, TEAM_PLAYER, HOUSE.x - 238, CY + 88, 2.0); // corner guard
   place(m, TEAM_RIVAL, HOUSE.x - 168, CY + 118, 0.6);
+  place(m, TEAM_RIVAL, 512, CY - 96, 1.7); // upstream guard in the tide lane
+  place(m, TEAM_PLAYER, 586, CY + 104, 2.4); // downstream corner stone
+  // A Lantern Wake polished by an earlier swept draw, curving to the house.
+  m.wakes = [];
+  for (let i = 0; i <= 26; i++) {
+    const t = i / 26;
+    m.wakes.push({ x: 300 + t * 620, y: CY + 92 - Math.sin(t * Math.PI) * 118 + t * 30, team: TEAM_PLAYER });
+  }
   // The live throw: come-around weight with full curl, swept the whole way.
   world.launch(m, TEAM_PLAYER, 0.052, 352, 2);
   m.thrown = [5, 5];
@@ -54,7 +62,7 @@ function stageCover(world) {
   m.sweeping = true;
   m.sweepStoneId = m.thrownId;
   m.stamina = 0.62;
-  world.message = 'Come-Around — clean release. Sweep with SPACE!';
+  world.message = 'Come-Around on the Lantern Wake — sweep with SPACE!';
   world.messageT = 99;
   world.screen = SCREEN_PLAY;
 }
